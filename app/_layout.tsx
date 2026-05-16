@@ -1,24 +1,96 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import '../global.css';
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import React, { useEffect } from 'react';
+import { Slot, useRouter, useSegments } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+import { queryClient } from '@/lib/queryClient';
+import { useAuthStore } from '@/features/auth/store/authStore';
+import { secureStorage } from '@/lib/secureStorage';
+import api from '@/lib/api';
+import { StatusBar } from 'react-native';
+
+SplashScreen.preventAutoHideAsync();
+
+function AuthGate() {
+  const router = useRouter();
+  const segments = useSegments();
+  const { isAuthenticated, isLoading, setAuth, setLoading, user } = useAuthStore();
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const token = await secureStorage.getAccessToken();
+        if (token) {
+          const { data } = await api.get('/users/me');
+          await setAuth(data, token, (await secureStorage.getRefreshToken()) ?? '');
+        } else {
+          setLoading(false);
+        }
+      } catch {
+        await secureStorage.clearTokens();
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (isLoading) return;
+
+    const inAuthGroup = segments[0] === '(auth)';
+
+    if (!isAuthenticated && !inAuthGroup) {
+      router.replace('/(auth)/login');
+    } else if (isAuthenticated && inAuthGroup) {
+      const dest = user?.role === 'HOST' ? '/(host)/' : '/(guest)/';
+      router.replace(dest as any);
+    }
+  }, [isAuthenticated, isLoading, segments]);
+
+  return <Slot />;
+}
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const [fontsLoaded] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+
+  useEffect(() => {
+    if (fontsLoaded) {
+      SplashScreen.hideAsync();
+    }
+  }, [fontsLoaded]);
+
+  if (!fontsLoaded) return null;
 
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <QueryClientProvider client={queryClient}>
+          <BottomSheetModalProvider>
+            <StatusBar
+              translucent
+              backgroundColor="transparent"
+              barStyle="dark-content"
+            />
+            <AuthGate />
+          </BottomSheetModalProvider>
+        </QueryClientProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
