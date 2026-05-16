@@ -38,7 +38,7 @@ export default function HostProfileScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.surface }} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        <View className="px-4 pt-6 pb-4">
+        <View className="px-4 pb-4">
           <Text className="text-2xl font-bold text-text-primary">Profile</Text>
         </View>
 

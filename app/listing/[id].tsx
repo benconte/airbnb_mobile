@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -96,6 +96,19 @@ export default function ListingDetailScreen() {
   const { data: listing, isLoading, error } = useListing(id ?? '');
   const { data: pricings = [] } = useListingPricings(id ?? '');
   const { toggle, isSaved } = useFavorites();
+
+  // Fire-and-forget: track that this listing was viewed
+  useEffect(() => {
+    if (!id) return;
+    import('@/lib/api').then(({ default: api }) => {
+      api
+        .post(`/listings/${id}/view`, {
+          sessionId: `mobile-${Date.now()}`,
+          source: 'app',
+        })
+        .catch(() => {}); // non-critical, swallow all errors
+    });
+  }, [id]);
 
   const images = listing?.photos?.map((p) => p.url) ?? [PLACEHOLDER];
 

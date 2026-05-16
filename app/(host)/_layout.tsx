@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tabs } from 'expo-router';
-import { Ionicons, MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Platform, View, TouchableOpacity } from 'react-native';
 import { Colors } from '@/constants/theme';
 import { HapticTab } from '@/components/haptic-tab';
@@ -56,7 +56,7 @@ export default function HostTabLayout() {
         name="ai-assistant"
         options={{
           title: '',
-          headerShown: false, // AI screen manages its own header
+          headerShown: false,
           tabBarIcon: () => null,
           tabBarButton: (props) => (
             <View className="items-center justify-center -mt-6 z-10">
@@ -94,21 +94,22 @@ export default function HostTabLayout() {
         }}
       />
 
-      {/* ── Hidden drawer screens ── */}
+      {/* ── Hidden screens accessible via header drawer ── */}
       <Tabs.Screen
         name="add-listing"
         options={{
           title: 'Add Listing',
-          href: null, // hidden from tab bar
-          headerShown: false, // manages its own header
+          href: null,
+          headerShown: false,
         }}
       />
       <Tabs.Screen
         name="profile"
-        options={{
-          title: 'Profile',
-          href: null,
-        }}
+        options={{ title: 'Profile', href: null }}
+      />
+      <Tabs.Screen
+        name="disputes"
+        options={{ title: 'Disputes', href: null }}
       />
     </Tabs>
   );
