@@ -49,7 +49,6 @@ function TripCard({ booking, index, onCancel }: { booking: TripBooking; index: n
   const { listing, status, checkIn, checkOut, guests, totalPrice } = booking;
   const cfg = STATUS_CONFIG[status];
   const imageUrl = listing.photos?.[0]?.url ?? FALLBACK;
-  console.log(imageUrl)
   const checkInDate = parseDate(checkIn);
   const checkOutDate = parseDate(checkOut);
   const nights = diffDays(checkInDate, checkOutDate);
@@ -163,6 +162,14 @@ function TripCard({ booking, index, onCancel }: { booking: TripBooking; index: n
               <Text style={styles.viewBtnText}>View listing</Text>
             </TouchableOpacity>
           </Link>
+          {(status !== 'CANCELLED' && status !== 'PENDING') && (
+            <Link href={{ pathname: "/(guest)/disputes", params: { bookingId: booking.id } }} asChild>
+              <TouchableOpacity style={styles.disputeBtn}>
+                <Ionicons name="alert-circle-outline" size={16} color={Colors.warning} />
+                <Text style={styles.disputeBtnText}>Dispute</Text>
+              </TouchableOpacity>
+            </Link>
+          )}
           {canCancel && (
             <TouchableOpacity style={styles.cancelBtn} onPress={handleCancel}>
               <Ionicons name="close-outline" size={16} color={Colors.error} />
@@ -653,6 +660,21 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
     color: Colors.error,
+  },
+  disputeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: Colors.warning,
+    paddingHorizontal: 14,
+  },
+  disputeBtnText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: Colors.warning,
   },
   // Empty
   emptyState: {

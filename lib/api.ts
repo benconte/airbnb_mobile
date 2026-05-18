@@ -5,8 +5,8 @@ import { Platform } from 'react-native';
 const BASE_URL =
   process.env.EXPO_PUBLIC_API_URL ??
   (Platform.OS === 'android'
-    ? 'http://10.0.2.2:3333/api/v1'
-    : 'http://localhost:3333/api/v1');
+    ? 'http://10.0.2.2:3333'
+    : 'http://localhost:3333');
 
 const api = create({
   baseURL: `${BASE_URL}/api/v1`,
@@ -46,12 +46,13 @@ api.interceptors.response.use(
         const refreshToken =
           await SecureStore.getItemAsync('refresh_token');
 
-        if (!refreshToken) {
-          throw new Error('No refresh token');
+        // Guard against missing or empty refresh token
+        if (!refreshToken || refreshToken.trim() === '') {
+          return Promise.reject(err);
         }
 
         const { data } = await axios.post(
-          `${BASE_URL}/auth/refresh`,
+          `${BASE_URL}/api/v1/auth/refresh`,
           { refreshToken }
         );
 

@@ -1,48 +1,31 @@
 import { useState, useCallback } from 'react';
 import { Alert } from 'react-native';
-import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
 import type { WizardState, PricingTierDraft } from './types';
 
-const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000';
-
 // ── Upload helpers ────────────────────────────────────────────────────────────
 
-async function getToken(): Promise<string> {
-  return (await SecureStore.getItemAsync('token')) ?? '';
-}
-
-async function uploadPhoto(uri: string, listingId: string, token: string): Promise<string> {
+async function uploadPhoto(uri: string, listingId: string): Promise<string> {
   const fd = new FormData();
   // @ts-ignore – RN FormData accepts { uri, name, type }
   fd.append('photos', { uri, name: 'photo.jpg', type: 'image/jpeg' });
-  const res = await fetch(`${API_BASE}/api/v1/listings/${listingId}/photos`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}` },
-    body: fd,
+  const res = await api.post(`/listings/${listingId}/photos`, fd, {
+    headers: { 'Content-Type': 'multipart/form-data' },
   });
-  if (!res.ok) throw new Error('Photo upload failed');
-  const data = (await res.json()) as { photos: { url: string }[] };
+  const data = res.data;
   return data.photos[data.photos.length - 1]?.url ?? '';
 }
 
-async function uploadPricingTier(tier: PricingTierDraft, listingId: string, token: string) {
+async function uploadPricingTier(tier: PricingTierDraft, listingId: string) {
   const tags = tier.tags.split(',').map((t) => t.trim()).filter(Boolean);
-  await fetch(`${API_BASE}/api/v1/listings/${listingId}/pricings`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      name: tier.name.trim(),
-      description: tier.description.trim() || undefined,
-      tags,
-      price: parseFloat(tier.price),
-      badge: tier.badge || undefined,
-    }),
+  await api.post(`/listings/${listingId}/pricings`, {
+    name: tier.name.trim(),
+    description: tier.description.trim() || undefined,
+    tags,
+    price: parseFloat(tier.price),
+    badge: tier.badge || undefined,
   });
 }
 
@@ -61,10 +44,8 @@ export function useAddListing(wizard: WizardState) {
 
     setIsSubmitting(true);
     try {
-      const token = await getToken();
-
       // 1. Create listing
-      const res = await api.post<{ id: string }>('/api/v1/listings', {
+      const res = await api.post<{ id: string }>('/listings', {
         type: wizard.type,
         location: wizard.location,
         guests: wizard.guests,
@@ -79,11 +60,12 @@ export function useAddListing(wizard: WizardState) {
       const tasks: Promise<unknown>[] = [];
 
       wizard.photos.forEach((p) => {
-        if (p.status === 'pending') tasks.push(uploadPhoto(p.uri, listingId, token));
+        console.log('photos', p);
+        if (p.status === 'pending') tasks.push(uploadPhoto(p.uri, listingId));
       });
 
       const validTiers = wizard.pricingTiers.filter((t) => t.name.trim() && t.price);
-      validTiers.forEach((t) => tasks.push(uploadPricingTier(t, listingId, token)));
+      validTiers.forEach((t) => tasks.push(uploadPricingTier(t, listingId)));
 
       await Promise.allSettled(tasks);
 

@@ -6,10 +6,12 @@ import { Colors } from '@/constants/theme';
 import { HapticTab } from '@/components/haptic-tab';
 import { View, TouchableOpacity } from 'react-native';
 import { GuestHeader } from '@/components/GuestHeader';
+import { useAuthStore } from '@/features/auth/store/authStore';
 
 type IoniconName = keyof typeof Ionicons.glyphMap;
 
 export default function GuestTabLayout() {
+  const { user } = useAuthStore();
   return (
     <Tabs
       screenOptions={{
@@ -26,6 +28,7 @@ export default function GuestTabLayout() {
           // paddingTop: 8,
           height: Platform.OS === 'ios' ? 88 : 64,
         },
+        tabBarHideOnKeyboard: true,
         tabBarLabelStyle: {
           fontFamily: 'Inter_500Medium',
           fontSize: 11,
@@ -46,6 +49,7 @@ export default function GuestTabLayout() {
         name="wishlists"
         options={{
           title: 'Wishlists',
+          href: user ? undefined : null,
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="heart-outline" size={size} color={color} />
           ),
@@ -74,6 +78,7 @@ export default function GuestTabLayout() {
         name="trips"
         options={{
           title: 'Trips',
+          href: user ? undefined : null,
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="briefcase-outline" size={size} color={color} />
           ),
@@ -83,8 +88,11 @@ export default function GuestTabLayout() {
         name="profile"
         options={{
           title: 'Profile',
-          tabBarIcon: ({ color, size }) => (
+          href: user ? undefined : null,
+          tabBarIcon: ({ color, size }) => user ? (
             <Ionicons name="person-outline" size={size} color={color} />
+          ) : (
+            <Ionicons name="log-in-outline" size={size} color={color} />
           ),
         }}
       />
@@ -93,11 +101,20 @@ export default function GuestTabLayout() {
         name="search"
         options={{
           title: 'Search',
-          href: null, // hide from tab bar
+          href: !user ? undefined : null, // hide from tab bar
           headerShown: false, // search screen has its own sticky header
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="search-outline" size={size} color={color} />
+          ),
         }}
       />
-
+      <Tabs.Screen
+        name="disputes"
+        options={{
+          title: 'Disputes',
+          href: null, // accessible via drawer
+        }}
+      />
     </Tabs>
   );
 }

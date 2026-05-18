@@ -42,10 +42,12 @@ function typeBadgeStyle(type: string): { label: string; color: string; bg: strin
 function ListingCard({
   listing,
   onDelete,
+  onEdit,
   onPress,
 }: {
   listing: HostListing;
   onDelete: () => void;
+  onEdit: () => void;
   onPress: () => void;
 }) {
   const badge = typeBadgeStyle(listing.type);
@@ -58,7 +60,12 @@ function ListingCard({
       layout={Layout.springify()}
       style={styles.card}
     >
-      <TouchableOpacity style={styles.cardInner} onPress={onPress} activeOpacity={0.85}>
+      <TouchableOpacity
+        style={styles.cardInner}
+        onPress={!listing.isApproved ? onPress : () => { }}
+        activeOpacity={0.85}
+        disabled={!listing.isApproved}
+      >
         {/* Photo */}
         <View style={styles.photoWrap}>
           {photo ? (
@@ -116,8 +123,20 @@ function ListingCard({
 
         {/* Actions */}
         <View style={styles.actions}>
-          <TouchableOpacity style={styles.actionBtn} onPress={onPress} activeOpacity={0.7}>
-            <Ionicons name="eye-outline" size={17} color="#6366f1" />
+          <TouchableOpacity style={styles.actionBtn} onPress={onEdit} activeOpacity={0.7}>
+            <Ionicons name="pencil-outline" size={17} color={Colors.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.actionBtn}
+            onPress={onPress}
+            activeOpacity={0.7}
+            disabled={!listing.isApproved}
+          >
+            {listing.isApproved ? (
+              <Ionicons name="eye-outline" size={17} color="#6366f1" />
+            ) : (
+              <Ionicons name="eye-off-outline" size={17} color={Colors.textMuted} />
+            )}
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.actionBtn, styles.deleteBtn]}
@@ -186,6 +205,13 @@ export default function HostListingsScreen() {
     [deleteMutation],
   );
 
+  const handleEdit = useCallback(
+    (listing: HostListing) => {
+      router.push({ pathname: '/(host)/edit-listing', params: { id: listing.id } } as never);
+    },
+    [router],
+  );
+
   const handleAdd = useCallback(() => router.push('/(host)/add-listing' as never), [router]);
 
   const renderItem = useCallback(
@@ -193,10 +219,11 @@ export default function HostListingsScreen() {
       <ListingCard
         listing={item}
         onDelete={() => handleDelete(item)}
+        onEdit={() => handleEdit(item)}
         onPress={() => router.push(`/listing/${item.id}` as never)}
       />
     ),
-    [handleDelete, router],
+    [handleDelete, handleEdit, router],
   );
 
   return (

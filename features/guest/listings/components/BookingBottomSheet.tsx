@@ -4,13 +4,12 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  TextInput,
-  Platform,
   ActivityIndicator,
   Alert,
   StyleSheet,
   Pressable,
 } from 'react-native';
+import { DateRangeSelector } from './DateRangeSelector';
 import {
   BottomSheetModal,
   BottomSheetScrollView,
@@ -34,28 +33,9 @@ interface Props {
   bottomSheetRef: React.RefObject<BottomSheetModal | null>;
 }
 
-function formatDate(dateStr: string) {
-  if (!dateStr) return '';
-  const d = new Date(dateStr);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
-function diffDays(a: string, b: string) {
+function diffDays(a: Date | null, b: Date | null) {
   if (!a || !b) return 0;
-  return Math.max(
-    0,
-    Math.round((new Date(b).getTime() - new Date(a).getTime()) / (1000 * 60 * 60 * 24))
-  );
-}
-
-function todayISO() {
-  return new Date().toISOString().split('T')[0];
-}
-
-function tomorrowISO() {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split('T')[0];
+  return Math.max(0, Math.round((b.getTime() - a.getTime()) / (1000 * 60 * 60 * 24)));
 }
 
 interface PricingBadgeChipProps {
@@ -95,8 +75,8 @@ export function BookingBottomSheet({
   const snapPoints = useMemo(() => ['70%', '95%'], []);
 
   // ─── Form state ──────────────────────────────────────────────────────────
-  const [checkIn, setCheckIn] = useState('');
-  const [checkOut, setCheckOut] = useState('');
+  const [checkIn, setCheckIn] = useState<Date | null>(null);
+  const [checkOut, setCheckOut] = useState<Date | null>(null);
   const [guests, setGuests] = useState(1);
   const [selectedPricingId, setSelectedPricingId] = useState<string>('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -155,10 +135,10 @@ export function BookingBottomSheet({
     mutate(
       {
         listingId,
-        checkIn: new Date(checkIn).toISOString(),
-        checkOut: new Date(checkOut).toISOString(),
+        checkIn: checkIn!.toISOString(),
+        checkOut: checkOut!.toISOString(),
         guests,
-        pricingId: selectedPricingId || undefined,
+        room: selectedTier?.name || 'Standard',
       },
       {
         onSuccess: () => {
@@ -175,14 +155,15 @@ export function BookingBottomSheet({
             ]
           );
           // Reset form
-          setCheckIn('');
-          setCheckOut('');
+          setCheckIn(null);
+          setCheckOut(null);
           setGuests(1);
           setSelectedPricingId('');
           setErrors({});
         },
-        onError: (err) => {
-          Alert.alert('Booking Failed', err.message || 'Something went wrong. Please try again.');
+        onError: (err: any) => {
+          console.log(err.response.data.message);
+          Alert.alert('Booking Failed', err.response.data.message || 'Something went wrong. Please try again.');
         },
       }
     );
@@ -246,7 +227,11 @@ export function BookingBottomSheet({
         {hasTiers && (
           <View style={styles.section}>
             <Text style={styles.sectionLabel}>Room / Package</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tiersScroll}>
+            <BottomSheetScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.tiersScrollContent}
+            >
               {/* Standard */}
               <TouchableOpacity
                 style={[
@@ -275,10 +260,17 @@ export function BookingBottomSheet({
                   activeOpacity={0.8}
                 >
                   <View style={styles.tierTopRow}>
-                    <Text style={[styles.tierName, selectedPricingId === tier.id && styles.tierNameSelected]}>
+                    <Text
+                      style={[styles.tierName, selectedPricingId === tier.id && styles.tierNameSelected]}
+                      numberOfLines={2}
+                    >
                       {tier.name}
                     </Text>
-                    <PricingBadgeChip badge={tier.badge} />
+                    {tier.badge && (
+                      <View style={styles.badgeWrapper}>
+                        <PricingBadgeChip badge={tier.badge} />
+                      </View>
+                    )}
                   </View>
                   <Text style={[styles.tierPrice, selectedPricingId === tier.id && styles.tierPriceSelected]}>
                     ${tier.price}/night
@@ -288,58 +280,21 @@ export function BookingBottomSheet({
                   )}
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </BottomSheetScrollView>
           </View>
         )}
 
         {/* Date Range */}
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Dates</Text>
-          <View style={styles.dateRow}>
-            {/* Check-in */}
-            <View style={[styles.dateBox, errors.checkIn ? styles.inputError : null]}>
-              <View style={styles.dateBoxInner}>
-                <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
-                <Text style={styles.dateLabel}>Check-in</Text>
-              </View>
-              <TextInput
-                value={checkIn}
-                onChangeText={(v) => {
-                  setCheckIn(v);
-                  setErrors((e) => ({ ...e, checkIn: '' }));
-                }}
-                placeholder={todayISO()}
-                placeholderTextColor={Colors.textMuted}
-                style={styles.dateInput}
-              />
-            </View>
-
-            <View style={styles.dateArrow}>
-              <Ionicons name="arrow-forward" size={16} color={Colors.textMuted} />
-            </View>
-
-            {/* Check-out */}
-            <View style={[styles.dateBox, errors.checkOut ? styles.inputError : null]}>
-              <View style={styles.dateBoxInner}>
-                <Ionicons name="calendar-outline" size={16} color={Colors.textSecondary} />
-                <Text style={styles.dateLabel}>Check-out</Text>
-              </View>
-              <TextInput
-                value={checkOut}
-                onChangeText={(v) => {
-                  setCheckOut(v);
-                  setErrors((e) => ({ ...e, checkOut: '' }));
-                }}
-                placeholder={tomorrowISO()}
-                placeholderTextColor={Colors.textMuted}
-                style={styles.dateInput}
-              />
-            </View>
-          </View>
-          {(errors.checkIn || errors.checkOut) && (
-            <Text style={styles.errorText}>{errors.checkIn || errors.checkOut}</Text>
-          )}
-          <Text style={styles.dateHint}>Format: YYYY-MM-DD</Text>
+          <DateRangeSelector
+            checkIn={checkIn}
+            checkOut={checkOut}
+            onCheckInChange={(d) => { setCheckIn(d); setErrors((e) => ({ ...e, checkIn: '' })); }}
+            onCheckOutChange={(d) => { setCheckOut(d); setErrors((e) => ({ ...e, checkOut: '' })); }}
+            checkInError={errors.checkIn}
+            checkOutError={errors.checkOut}
+          />
         </View>
 
         {/* Guests */}
@@ -497,8 +452,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   tiersScroll: {
-    marginHorizontal: -Spacing.md,
+    // marginHorizontal: -Spacing.md,
+    // paddingHorizontal: Spacing.md,
+  },
+  tiersScrollContent: {
     paddingHorizontal: Spacing.md,
+    gap: 10,
   },
   tierCard: {
     minWidth: 140,
@@ -508,7 +467,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: Colors.border,
     backgroundColor: Colors.background,
-    marginRight: 10,
+    // marginRight: 10,
     ...Shadow.sm,
   },
   tierCardSelected: {
@@ -517,14 +476,17 @@ const styles = StyleSheet.create({
   },
   tierTopRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',      // was 'center' — allows badge to sit top-right
     justifyContent: 'space-between',
     marginBottom: 4,
+    gap: 4,
   },
   tierName: {
     fontSize: FontSize.sm,
     fontFamily: FontFamily.medium,
     color: Colors.textPrimary,
+    flex: 1,           // ← KEY: lets it shrink instead of pushing badge out
+    flexShrink: 1,
   },
   tierNameSelected: {
     color: Colors.primary,
@@ -544,6 +506,9 @@ const styles = StyleSheet.create({
     color: Colors.textMuted,
     marginTop: 6,
     lineHeight: 15,
+  },
+  badgeWrapper: {
+    flexShrink: 0,     // badge never shrinks
   },
   badgeChip: {
     borderRadius: Radius.full,
@@ -585,21 +550,9 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
-  dateInput: {
-    fontSize: FontSize.sm,
-    fontFamily: FontFamily.sans,
-    color: Colors.textPrimary,
-    padding: 0,
-  },
   dateArrow: {
     padding: 4,
     marginTop: 8,
-  },
-  dateHint: {
-    fontSize: 11,
-    color: Colors.textMuted,
-    marginTop: 6,
-    fontFamily: FontFamily.sans,
   },
   errorText: {
     fontSize: 12,

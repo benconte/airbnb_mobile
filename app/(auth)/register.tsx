@@ -23,8 +23,10 @@ import { Colors } from '@/constants/theme';
 const schema = z
   .object({
     name: z.string().min(2, 'Name must be at least 2 characters'),
-    email: z.string().email('Enter a valid email'),
-    password: z.string().min(6, 'Password must be at least 6 characters'),
+    username: z.string().min(1, 'Username is required'),
+    phone: z.string().min(1, 'Phone number is required'),
+    email: z.email('Enter a valid email'),
+    password: z.string().min(8, 'Password must be at least 8 characters'),
     confirmPassword: z.string(),
     role: z.enum(['GUEST', 'HOST']),
   })
@@ -50,6 +52,8 @@ export default function RegisterScreen() {
     resolver: zodResolver(schema),
     defaultValues: {
       name: '',
+      username: '',
+      phone: '',
       email: '',
       password: '',
       confirmPassword: '',
@@ -62,19 +66,29 @@ export default function RegisterScreen() {
   const onSubmit = async (data: FormData) => {
     setLoading(true);
     try {
-      const res = await api.post('/auth/register', {
+      // Step 1: Register the user (returns only the user object — no tokens)
+      await api.post('/auth/register', {
         name: data.name,
+        username: data.username,
+        phone: data.phone,
         email: data.email,
         password: data.password,
         role: data.role,
       });
-      const { user, token } = res.data;
-      await setAuth(user, token);
+
+      // Step 2: Auto-login to obtain both access token and refresh token
+      const loginRes = await api.post('/auth/login', {
+        email: data.email,
+        password: data.password,
+      });
+      const { user, token, refreshToken } = loginRes.data;
+      await setAuth(user, token, refreshToken);
 
       const dest = user.role === 'HOST' ? '/(host)/' : '/(guest)/';
       router.replace(dest as any);
     } catch (err: any) {
       const msg = err?.response?.data?.message ?? 'Registration failed. Please try again.';
+      console.log(msg);
       Alert.alert('Sign up failed', msg);
     } finally {
       setLoading(false);
@@ -158,6 +172,42 @@ export default function RegisterScreen() {
 
           <Controller
             control={control}
+            name="username"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                label="Username"
+                placeholder="janedoe"
+                autoCapitalize="none"
+                autoCorrect={false}
+                leftIcon="at-outline"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={errors.username?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="phone"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <Input
+                label="Phone Number"
+                placeholder="+1 234 567 8900"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                leftIcon="call-outline"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                error={errors.phone?.message}
+              />
+            )}
+          />
+
+          <Controller
+            control={control}
             name="email"
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
@@ -180,7 +230,7 @@ export default function RegisterScreen() {
             render={({ field: { onChange, onBlur, value } }) => (
               <Input
                 label="Password"
-                placeholder="At least 6 characters"
+                placeholder="At least 8 characters"
                 secureTextEntry
                 autoComplete="new-password"
                 leftIcon="lock-closed-outline"

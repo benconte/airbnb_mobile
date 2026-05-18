@@ -15,6 +15,7 @@ export default function HostTabLayout() {
         tabBarButton: HapticTab,
         tabBarActiveTintColor: Colors.primary,
         tabBarInactiveTintColor: Colors.tabIconDefault,
+        tabBarHideOnKeyboard: true,
         tabBarStyle: {
           backgroundColor: Colors.background,
           borderTopColor: Colors.border,
@@ -110,6 +111,10 @@ export default function HostTabLayout() {
       <Tabs.Screen
         name="disputes"
         options={{ title: 'Disputes', href: null }}
+      />
+      <Tabs.Screen
+        name="edit-listing"
+        options={{ title: 'Edit Listing', href: null, headerShown: false }}
       />
     </Tabs>
   );

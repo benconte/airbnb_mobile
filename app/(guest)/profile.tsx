@@ -62,20 +62,20 @@ export default function GuestProfileScreen() {
           </View>
         </Card>
 
-        {/* Switch to hosting */}
-        <TouchableOpacity
-          className="mx-4 mb-4 flex-row items-center justify-between rounded-2xl border border-primary bg-primary/5 px-4 py-4"
-          onPress={() => router.replace('/(host)/' as any)}
-        >
-          <View className="flex-row items-center gap-3">
-            <Ionicons name="home-outline" size={22} color={Colors.primary} />
-            <Text className="text-sm font-semibold text-primary">
-              Switch to hosting
-            </Text>
-          </View>
-          <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
-        </TouchableOpacity>
-
+        {user?.role === "HOST" && (
+          < TouchableOpacity
+            className="mx-4 mb-4 flex-row items-center justify-between rounded-2xl border border-primary bg-primary/5 px-4 py-4"
+            onPress={() => router.replace('/(host)/' as any)}
+          >
+            <View className="flex-row items-center gap-3">
+              <Ionicons name="home-outline" size={22} color={Colors.primary} />
+              <Text className="text-sm font-semibold text-primary">
+                Switch to hosting
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={Colors.primary} />
+          </TouchableOpacity>
+        )}
         {/* Menu */}
         <Card padded={false} className="mx-4 mb-4 overflow-hidden">
           {MENU_ITEMS.map((item, i) => (
@@ -102,6 +102,6 @@ export default function GuestProfileScreen() {
           <Text className="text-sm font-semibold text-error">Sign out</Text>
         </TouchableOpacity>
       </ScrollView>
-    </SafeAreaView>
+    </SafeAreaView >
   );
 }

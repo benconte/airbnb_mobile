@@ -22,6 +22,7 @@ export interface HostListing {
   hostId: string;
   createdAt: string;
   photos: ListingPhoto[];
+  isApproved: boolean;
   _count: {
     bookings: number;
     reviews: number;

@@ -19,7 +19,6 @@ import { useAuthStore } from '@/features/auth/store/authStore';
 
 const DRAWER_ITEMS = [
   { icon: 'add-circle-outline', lib: 'Ionicons', label: 'Add Listing', route: '/(host)/add-listing', isAction: false },
-  { icon: 'chatbubble-outline', lib: 'Ionicons', label: 'Messages', route: '/(host)/messages', isAction: false },
   { icon: 'alert-circle-outline', lib: 'Ionicons', label: 'Disputes', route: '/(host)/disputes', isAction: false },
   { icon: 'person-outline', lib: 'Ionicons', label: 'Profile', route: '/(host)/profile', isAction: false },
   { icon: 'settings-outline', lib: 'Ionicons', label: 'Settings', route: '/(host)/settings', isAction: false },

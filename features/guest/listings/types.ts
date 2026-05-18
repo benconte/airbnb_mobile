@@ -80,6 +80,7 @@ export interface CreateBookingPayload {
   checkOut: string;
   guests: number;
   pricingId?: string;
+  room?: string;
 }
 
 export interface Booking {

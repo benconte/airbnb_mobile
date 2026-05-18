@@ -49,14 +49,15 @@ function AuthGate() {
     if (isLoading) return;
 
     const inAuthGroup = segments[0] === '(auth)';
+    const inHostGroup = segments[0] === '(host)';
 
-    if (!isAuthenticated && !inAuthGroup) {
+    if (!isAuthenticated && inHostGroup) {
       router.replace('/(auth)/login');
     } else if (isAuthenticated && inAuthGroup) {
       const dest = user?.role === 'HOST' ? '/(host)/' : '/(guest)/';
       router.replace(dest as any);
     }
-  }, [isAuthenticated, isLoading, segments]);
+  }, [isAuthenticated, isLoading, segments, user]);
 
   return <Slot />;
 }

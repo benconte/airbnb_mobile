@@ -45,8 +45,8 @@ export default function LoginScreen() {
     setLoading(true);
     try {
       const res = await api.post('/auth/login', data);
-      const { user, token } = res.data;
-      await setAuth(user, token);
+      const { user, token, refreshToken } = res.data;
+      await setAuth(user, token, refreshToken);
 
       // Route based on role
       const dest = user.role === 'HOST' ? '/(host)/' : '/(guest)/';

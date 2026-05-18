@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '@/lib/api';
+import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import type {
   HostAnalytics,
   HostBooking,
@@ -7,6 +9,12 @@ import type {
   PaginatedResponse,
   CreateListingData,
 } from '../types/host';
+
+const BASE_URL =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === 'android'
+    ? 'http://10.0.2.2:3333'
+    : 'http://localhost:3333');
 
 // ── Analytics ─────────────────────────────────────────────────────────────────
 
@@ -73,6 +81,45 @@ export function useDeleteListing() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['host', 'listings'] });
       queryClient.invalidateQueries({ queryKey: ['host', 'analytics'] });
+    },
+  });
+}
+
+/** Upload a photo for a listing (multipart/form-data). */
+export function useUploadListingPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation<{ photos: { id: string; url: string }[] }, Error, { id: string; uri: string; name?: string; type?: string }>({
+    mutationFn: async ({ id, uri, name = 'photo.jpg', type = 'image/jpeg' }) => {
+      const token = await SecureStore.getItemAsync('access_token');
+      const formData = new FormData();
+      // React Native FormData accepts the file-like object below
+      formData.append('photos', { uri, name, type } as any);
+      const res = await fetch(`${BASE_URL}/api/v1/listings/${id}/photos`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error((err as any).message || 'Failed to upload photo');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host', 'listings'] });
+    },
+  });
+}
+
+/** Delete a single photo from a listing. */
+export function useDeleteListingPhoto() {
+  const queryClient = useQueryClient();
+  return useMutation<void, Error, { id: string; photoId: string }>({
+    mutationFn: async ({ id, photoId }) => {
+      await api.delete<void>(`/listings/${id}/photos/${photoId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['host', 'listings'] });
     },
   });
 }

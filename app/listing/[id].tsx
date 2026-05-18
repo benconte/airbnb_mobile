@@ -24,6 +24,7 @@ import { BookingBottomSheet } from '@/features/guest/listings/components/Booking
 import { ReviewsSection } from '@/features/guest/listings/components/ReviewsSection';
 import { useFavorites } from '@/features/guest/listings/hooks/useFavorites';
 import { StatusBar } from 'react-native';
+import { useAuthStore } from '@/features/auth/store/authStore';
 
 const { width: SW } = Dimensions.get('window');
 const HERO_H = SW * 0.72;
@@ -96,6 +97,8 @@ export default function ListingDetailScreen() {
   const { data: listing, isLoading, error } = useListing(id ?? '');
   const { data: pricings = [] } = useListingPricings(id ?? '');
   const { toggle, isSaved } = useFavorites();
+  const { user } = useAuthStore();
+  const isOwnListing = listing?.host?.id === user?.id;
 
   // Fire-and-forget: track that this listing was viewed
   useEffect(() => {
@@ -106,7 +109,7 @@ export default function ListingDetailScreen() {
           sessionId: `mobile-${Date.now()}`,
           source: 'app',
         })
-        .catch(() => {}); // non-critical, swallow all errors
+        .catch(() => { }); // non-critical, swallow all errors
     });
   }, [id]);
 
@@ -209,17 +212,19 @@ export default function ListingDetailScreen() {
               >
                 <Ionicons name="share-outline" size={20} color="white" />
               </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => listing && toggle(listing.id, listing.title)}
-                className="w-10 h-10 rounded-full bg-black/40 items-center justify-center"
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={listing && isSaved(listing.id) ? "heart" : "heart-outline"}
-                  size={20}
-                  color={listing && isSaved(listing.id) ? Colors.error : "white"}
-                />
-              </TouchableOpacity>
+              {!isOwnListing && (
+                <TouchableOpacity
+                  onPress={() => listing && toggle(listing.id, listing.title)}
+                  className="w-10 h-10 rounded-full bg-black/40 items-center justify-center"
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={listing && isSaved(listing.id) ? "heart" : "heart-outline"}
+                    size={20}
+                    color={listing && isSaved(listing.id) ? Colors.error : "white"}
+                  />
+                </TouchableOpacity>
+              )}
             </View>
           </View>
 
@@ -439,14 +444,34 @@ export default function ListingDetailScreen() {
             )}
           </View>
 
-          <TouchableOpacity
-            onPress={() => bottomSheetRef.current?.present()}
-            className="bg-primary rounded-2xl px-8 py-3.5"
-            activeOpacity={0.85}
-            style={styles.reserveBtn}
-          >
-            <Text className="text-white font-bold text-base">Reserve</Text>
-          </TouchableOpacity>
+          {user ? !isOwnListing ? (
+            <TouchableOpacity
+              onPress={() => bottomSheetRef.current?.present()}
+              className="bg-primary rounded-2xl px-8 py-3.5"
+              activeOpacity={0.85}
+              style={styles.reserveBtn}
+            >
+              <Text className="text-white font-bold text-base">Reserve</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => router.push(`/listing/${id}/edit`)}
+              className="bg-primary rounded-2xl px-8 py-3.5"
+              activeOpacity={0.85}
+              style={styles.reserveBtn}
+            >
+              <Text className="text-white font-bold text-base">Manage</Text>
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              onPress={() => router.push(`/(auth)/login`)}
+              className="bg-primary rounded-2xl px-8 py-3.5"
+              activeOpacity={0.85}
+              style={styles.reserveBtn}
+            >
+              <Text className="text-white font-bold text-base">Login</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
@@ -482,17 +507,19 @@ export default function ListingDetailScreen() {
             >
               <Ionicons name="share-outline" size={22} color={Colors.textPrimary} />
             </TouchableOpacity>
-            <TouchableOpacity
-              onPress={() => listing && toggle(listing.id, listing.title)}
-              className="w-10 h-10 items-center justify-center"
-              activeOpacity={0.8}
-            >
-              <Ionicons
-                name={listing && isSaved(listing.id) ? "heart" : "heart-outline"}
-                size={22}
-                color={listing && isSaved(listing.id) ? Colors.error : Colors.textPrimary}
-              />
-            </TouchableOpacity>
+            {!isOwnListing && (
+              <TouchableOpacity
+                onPress={() => listing && toggle(listing.id, listing.title)}
+                className="w-10 h-10 items-center justify-center"
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name={listing && isSaved(listing.id) ? "heart" : "heart-outline"}
+                  size={22}
+                  color={listing && isSaved(listing.id) ? Colors.error : Colors.textPrimary}
+                />
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </Animated.View>

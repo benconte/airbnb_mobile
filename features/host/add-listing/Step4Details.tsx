@@ -120,7 +120,7 @@ export function Step4Details({
       if (ok) onChange(getValues());
       return ok;
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addTier = () =>
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 5,
   },
   addTierBtn: {
     flexDirection: 'row',

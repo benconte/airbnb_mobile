@@ -5,7 +5,7 @@ import { Colors } from '@/constants/theme';
 import { FeaturedListing } from '@/features/guest/home/types';
 import { Link } from 'expo-router';
 import { Image } from 'expo-image';
-import { onlineManager } from '@tanstack/react-query';
+import { useFavorites } from '@/features/guest/listings/hooks/useFavorites';
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1560347876-aeef00ee58a4?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80';
 const blurhash =
@@ -17,6 +17,8 @@ type Props = {
 };
 
 export function HomeListingCard({ listing, isSeeAll }: Props) {
+  const { toggle, isSaved } = useFavorites();
+
   if (isSeeAll) {
     return (
       <Link href="/(guest)" asChild>
@@ -48,17 +50,13 @@ export function HomeListingCard({ listing, isSeeAll }: Props) {
             </View>
           )}
           <TouchableOpacity
-            className="absolute top-3 right-3 p-1.5"
-            onPress={() => {
-              // TODO: Toggle favorite
-              console.log('Toggle favorite', listing.id);
-            }}
+            className="absolute top-3 right-3 p-1.5 bg-white/80 backdrop-blur-sm rounded-full"
+            onPress={() => toggle(listing.id, listing.title)}
           >
             <Ionicons
-              name="heart-outline"
+              name={isSaved(listing.id) ? "heart" : "heart-outline"}
               size={24}
-              color="white"
-              style={{ textShadowColor: 'rgba(0,0,0,0.5)', textShadowRadius: 10 }}
+              color={isSaved(listing.id) ? Colors.error : "white"}
             />
           </TouchableOpacity>
         </View>

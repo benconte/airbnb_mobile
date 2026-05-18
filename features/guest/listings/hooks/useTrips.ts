@@ -25,6 +25,7 @@ export interface TripBooking {
       name: string;
       avatar?: string | null;
     };
+    isApproved: boolean;
   };
 }
 
@@ -49,7 +50,7 @@ export function useTrips() {
     queryKey: ['trips', user?.id],
     queryFn: async () => {
       if (!user) return [];
-      const res = await api.get<TripsResponse>('/bookings?role=guest');
+      const res = await api.get<TripsResponse>(`/users/${user.id}/bookings`);
       return res.data?.data ?? [];
     },
     enabled: !!user,
