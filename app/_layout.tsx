@@ -20,6 +20,8 @@ import { useAuthStore } from '@/features/auth/store/authStore';
 import { secureStorage } from '@/lib/secureStorage';
 import api from '@/lib/api';
 import { StatusBar } from 'react-native';
+import { useNotifications } from '@/features/notifications/hooks/useNotifications';
+import { InAppBanner } from '@/features/notifications/components/InAppBanner';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -62,6 +64,21 @@ function AuthGate() {
   return <Slot />;
 }
 
+// ─── Notification shell ───────────────────────────────────────────────────────
+
+function NotificationShell({ children }: { children: React.ReactNode }) {
+  const { banner, dismissBanner } = useNotifications();
+
+  return (
+    <>
+      {children}
+      <InAppBanner {...banner} onDismiss={dismissBanner} />
+    </>
+  );
+}
+
+// ─── Root layout ──────────────────────────────────────────────────────────────
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
@@ -88,10 +105,13 @@ export default function RootLayout() {
               backgroundColor="transparent"
               barStyle="dark-content"
             />
-            <AuthGate />
+            <NotificationShell>
+              <AuthGate />
+            </NotificationShell>
           </BottomSheetModalProvider>
         </QueryClientProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
