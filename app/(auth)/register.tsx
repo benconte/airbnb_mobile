@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import api from '@/lib/api';
 import { Colors } from '@/constants/theme';
+import { requestNotificationPermission, registerPushToken } from '@/features/notifications';
 
 const schema = z
   .object({
@@ -83,6 +84,12 @@ export default function RegisterScreen() {
       });
       const { user, token, refreshToken } = loginRes.data;
       await setAuth(user, token, refreshToken);
+
+      // Ask for notification permission and register token if granted
+      const hasPermission = await requestNotificationPermission();
+      if (hasPermission) {
+        await registerPushToken();
+      }
 
       const dest = user.role === 'HOST' ? '/(host)/' : '/(guest)/';
       router.replace(dest as any);

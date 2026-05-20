@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { NotificationChannel } from '../types';
+// import { NotificationChannel } from '../types';
 
 /**
  * Create Android notification channels.

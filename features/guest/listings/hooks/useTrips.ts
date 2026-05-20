@@ -9,6 +9,7 @@ import {
   cancelBookingReminders,
   reminderStorageKey,
 } from '@/features/notifications';
+import { AxiosError } from 'axios';
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED';
 
@@ -60,7 +61,7 @@ async function syncReminders(bookings: TripBooking[]) {
     for (const notif of scheduled) {
       const data = notif.content.data as any;
       if (data?.bookingId && !activeBookingIds.has(data.bookingId)) {
-        await Notifications.cancelScheduledNotificationAsync(notif.identifier).catch(() => {});
+        await Notifications.cancelScheduledNotificationAsync(notif.identifier).catch(() => { });
       }
     }
 
@@ -106,9 +107,9 @@ export function useTrips() {
       if (!user) return [];
       const res = await api.get<TripsResponse>(`/users/${user.id}/bookings`);
       const bookings = res.data?.data ?? [];
-      
+
       syncReminders(bookings);
-      
+
       return bookings;
     },
     enabled: !!user,
@@ -127,7 +128,8 @@ export function useCancelBooking() {
   return useMutation<void, Error, string>({
     mutationFn: async (bookingId) => {
       await api.patch(`/bookings/${bookingId}/status`, { status: 'CANCELLED' });
-      
+      console.log('Booking cancelled');
+
       // Proactively cancel reminders
       try {
         const key = reminderStorageKey(bookingId);
@@ -137,14 +139,30 @@ export function useCancelBooking() {
           await SecureStore.deleteItemAsync(key);
         }
       } catch (err) {
-        console.warn('[useCancelBooking] Failed to cancel local reminder:', err);
+        console.log(err)
+        if (err instanceof AxiosError) {
+          if (err.response?.data) {
+            console.warn('[useCancelBooking] Failed to cancel local reminder:', err.response.data);
+          }
+        } else {
+          console.warn('[useCancelBooking] Failed to cancel local reminder:', err);
+        }
       }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['trips', user?.id] });
     },
     onError: (err) => {
-      Alert.alert('Error', err.message || 'Could not cancel booking');
+      if (err instanceof AxiosError) {
+        console.log(err.response?.data)
+        if (err.response?.data) {
+          Alert.alert('Error', err.response.data.message || 'Could not cancel booking');
+        } else {
+          Alert.alert('Error', err.message || 'Could not cancel booking');
+        }
+      } else {
+        Alert.alert('Error', err.message || 'Could not cancel booking');
+      }
     },
   });
 }

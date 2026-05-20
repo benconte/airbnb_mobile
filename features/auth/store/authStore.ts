@@ -17,7 +17,10 @@ interface AuthState {
   isAuthenticated: boolean;
   isLoading: boolean;
   // Actions
+  /** Called after login/register — persists tokens to SecureStore */
   setAuth: (user: AuthUser, accessToken: string, refreshToken?: string) => Promise<void>;
+  /** Called on app startup — hydrates in-memory state WITHOUT overwriting SecureStore */
+  restoreAuth: (user: AuthUser, accessToken: string) => void;
   logout: () => Promise<void>;
   setLoading: (loading: boolean) => void;
   setUser: (user: AuthUser) => void;
@@ -30,7 +33,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   isLoading: true,
 
   setAuth: async (user, accessToken, refreshToken) => {
-    await secureStorage.saveTokens(accessToken, refreshToken ?? '');
+    await secureStorage.saveTokens(accessToken, refreshToken);
+    set({ user, accessToken, isAuthenticated: true, isLoading: false });
+  },
+
+  restoreAuth: (user, accessToken) => {
     set({ user, accessToken, isAuthenticated: true, isLoading: false });
   },
 

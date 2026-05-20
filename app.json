@@ -20,6 +20,7 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
+      "googleServicesFile": "./google-services.json",
       "package": "com.airbnbmobile.app",
       "permissions": ["android.permission.RECORD_AUDIO"]
     },

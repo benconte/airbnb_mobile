@@ -1,5 +1,5 @@
 import axios, { create } from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import { secureStorage } from './secureStorage';
 import { Platform } from 'react-native';
 
 const BASE_URL =
@@ -17,7 +17,7 @@ const api = create({
 });
 
 api.interceptors.request.use(async (config) => {
-  const token = await SecureStore.getItemAsync('access_token');
+  const token = await secureStorage.getAccessToken();
 
   if (token) {
     config.headers = config.headers ?? {};
@@ -44,7 +44,8 @@ api.interceptors.response.use(
 
       try {
         const refreshToken =
-          await SecureStore.getItemAsync('refresh_token');
+          await secureStorage.getRefreshToken();
+        console.log('Refresh token:', refreshToken);
 
         // Guard against missing or empty refresh token
         if (!refreshToken || refreshToken.trim() === '') {
@@ -56,9 +57,9 @@ api.interceptors.response.use(
           { refreshToken }
         );
 
-        await SecureStore.setItemAsync(
-          'access_token',
-          data.accessToken
+        await secureStorage.saveTokens(
+          data.accessToken,
+          refreshToken
         );
 
         originalRequest.headers =
@@ -69,8 +70,7 @@ api.interceptors.response.use(
 
         return api(originalRequest);
       } catch (refreshError) {
-        await SecureStore.deleteItemAsync('access_token');
-        await SecureStore.deleteItemAsync('refresh_token');
+        await secureStorage.clearTokens();
 
         return Promise.reject(refreshError);
       }

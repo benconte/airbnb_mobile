@@ -56,14 +56,15 @@ function TripCard({ booking, index, onCancel }: { booking: TripBooking; index: n
   const canCancel = status === 'PENDING' || (status === 'CONFIRMED' && isUpcoming);
 
   const handleCancel = () => {
-    Alert.alert(
-      'Cancel booking?',
-      'This action cannot be undone. Are you sure you want to cancel?',
-      [
-        { text: 'Keep booking', style: 'cancel' },
-        { text: 'Cancel booking', style: 'destructive', onPress: onCancel },
-      ],
-    );
+    onCancel();
+    // Alert.alert(
+    //   'Cancel booking?',
+    //   'This action cannot be undone. Are you sure you want to cancel?',
+    //   [
+    //     { text: 'Keep booking', style: 'cancel' },
+    //     { text: 'Cancel booking', style: 'destructive', onPress: onCancel },
+    //   ],
+    // );
   };
 
   return (

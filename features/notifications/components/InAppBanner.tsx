@@ -6,14 +6,11 @@ import {
   View,
   StyleSheet,
   PanResponder,
-  Platform,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { handleNotificationTap } from '../utils/handleNotificationTap';
 import { InAppBannerState, NotificationChannel } from '../types';
-
-// ─── Channel icon map ─────────────────────────────────────────────────────────
 
 const CHANNEL_ICON: Record<NotificationChannel, keyof typeof Ionicons.glyphMap> = {
   bookings: 'calendar-outline',
@@ -29,13 +26,9 @@ const CHANNEL_COLOR: Record<NotificationChannel, string> = {
   promotions: '#10B981',
 };
 
-// ─── Props ────────────────────────────────────────────────────────────────────
-
 interface Props extends InAppBannerState {
   onDismiss: () => void;
 }
-
-// ─── Component ────────────────────────────────────────────────────────────────
 
 export function InAppBanner({
   visible,
@@ -45,7 +38,6 @@ export function InAppBanner({
   channelId,
   onDismiss,
 }: Props) {
-  const insets = useSafeAreaInsets();
   const translateY = useRef(new Animated.Value(-200)).current;
   const opacity = useRef(new Animated.Value(0)).current;
   const dismissTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -69,11 +61,9 @@ export function InAppBanner({
     ]).start(onDismiss);
   }, [translateY, opacity, onDismiss]);
 
-  // Swipe up to dismiss
   const panResponder = useRef(
     PanResponder.create({
-      onMoveShouldSetPanResponder: (_, gestureState) =>
-        gestureState.dy < -5,
+      onMoveShouldSetPanResponder: (_, gestureState) => gestureState.dy < -5,
       onPanResponderRelease: (_, gestureState) => {
         if (gestureState.dy < -20) dismiss();
       },
@@ -83,7 +73,6 @@ export function InAppBanner({
   useEffect(() => {
     if (!visible) return;
 
-    // Slide in + fade in
     Animated.parallel([
       Animated.spring(translateY, {
         toValue: 0,
@@ -98,7 +87,6 @@ export function InAppBanner({
       }),
     ]).start();
 
-    // Auto-dismiss after 4 seconds
     dismissTimer.current = setTimeout(dismiss, 4000);
 
     return () => {
@@ -112,83 +100,79 @@ export function InAppBanner({
   const accentColor = CHANNEL_COLOR[channelId] ?? '#ff385c';
 
   return (
-    <Animated.View
-      style={[
-        styles.container,
-        {
-          transform: [{ translateY }],
-          opacity,
-          paddingTop: insets.top + (Platform.OS === 'android' ? 12 : 8),
-        },
-      ]}
-      {...panResponder.panHandlers}
-    >
-      <TouchableOpacity
-        style={styles.content}
-        activeOpacity={0.85}
-        onPress={() => {
-          dismiss();
-          handleNotificationTap(data);
-        }}
-      >
-        {/* Icon */}
-        <View style={[styles.iconWrap, { backgroundColor: accentColor + '20' }]}>
-          <Ionicons name={icon} size={22} color={accentColor} />
-        </View>
-
-        {/* Text */}
-        <View style={styles.textWrap}>
-          <Text style={styles.titleText} numberOfLines={1}>
-            {title}
-          </Text>
-          <Text style={styles.bodyText} numberOfLines={2}>
-            {body}
-          </Text>
-        </View>
-
-        {/* Close */}
-        <TouchableOpacity onPress={dismiss} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-          <Ionicons name="close" size={18} color="#9CA3AF" />
-        </TouchableOpacity>
-      </TouchableOpacity>
-
-      {/* Action buttons for booking channel */}
-      {channelId === 'bookings' && data.bookingId && (
-        <View style={styles.actionsRow}>
+    // Full-screen overlay so zIndex applies above the tab bar
+    <View style={styles.overlay} pointerEvents="box-none">
+      <SafeAreaView pointerEvents="box-none">
+        <Animated.View
+          style={[styles.container, { transform: [{ translateY }], opacity }]}
+          {...panResponder.panHandlers}
+        >
           <TouchableOpacity
-            style={styles.actionBtn}
+            style={styles.content}
+            activeOpacity={0.85}
             onPress={() => {
               dismiss();
               handleNotificationTap(data);
             }}
           >
-            <Text style={styles.actionBtnText}>View Booking</Text>
+            <View style={[styles.iconWrap, { backgroundColor: accentColor + '20' }]}>
+              <Ionicons name={icon} size={22} color={accentColor} />
+            </View>
+
+            <View style={styles.textWrap}>
+              <Text style={styles.titleText} numberOfLines={1}>
+                {title}
+              </Text>
+              <Text style={styles.bodyText} numberOfLines={2}>
+                {body}
+              </Text>
+            </View>
+
+            <TouchableOpacity onPress={dismiss} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+              <Ionicons name="close" size={18} color="#9CA3AF" />
+            </TouchableOpacity>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.dismissBtn} onPress={dismiss}>
-            <Text style={styles.dismissBtnText}>Dismiss</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-    </Animated.View>
+
+          {channelId === 'bookings' && data.bookingId && (
+            <View style={styles.actionsRow}>
+              <TouchableOpacity
+                style={styles.actionBtn}
+                onPress={() => {
+                  dismiss();
+                  handleNotificationTap(data);
+                }}
+              >
+                <Text style={styles.actionBtnText}>View Booking</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.dismissBtn} onPress={dismiss}>
+                <Text style={styles.dismissBtnText}>Dismiss</Text>
+              </TouchableOpacity>
+            </View>
+          )}
+        </Animated.View>
+      </SafeAreaView>
+    </View>
   );
 }
 
-// ─── Styles ───────────────────────────────────────────────────────────────────
-
 const styles = StyleSheet.create({
-  container: {
+  // Covers the full screen so this stacks above the tab bar
+  overlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
+    bottom: 0,
+    zIndex: 9999,
+    elevation: 9999, // Android
+  },
+  container: {
     backgroundColor: '#1C1C1E',
     marginHorizontal: 12,
     marginTop: 8,
     borderRadius: 18,
     paddingHorizontal: 14,
     paddingBottom: 14,
-    zIndex: 9999,
-    // Shadow
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
@@ -228,7 +212,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     marginTop: 10,
-    paddingLeft: 54, // align with text
+    paddingLeft: 54,
   },
   actionBtn: {
     flex: 1,

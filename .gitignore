@@ -49,3 +49,7 @@ app-example
 .vscode
 
 .env*
+
+google-services.json
+airbnb-86d83-firebase-adminsdk-fbsvc-ebacac1216.json
+credentials.json

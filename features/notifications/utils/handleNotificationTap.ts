@@ -1,55 +1,60 @@
-import { navigate, navigationRef } from './navigationRef';
+import { router } from 'expo-router';
 import { NotificationData } from '../types';
+import { useAuthStore } from '@/features/auth/store/authStore';
 
 /**
  * Handles a notification tap by navigating to the correct screen.
  *
- * If the navigator is not yet ready (cold launch), polls until it is
- * (max 3 seconds) then navigates.
+ * Uses expo-router to push the appropriate screens.
  */
 export async function handleNotificationTap(
   data: NotificationData | undefined | null
 ): Promise<void> {
   if (!data?.screen) {
-    navigate('Home');
+    router.replace('/');
     return;
   }
+  console.log("Notification Tapped", data);
 
   // Wait for navigator to be ready (cold-launch scenario)
-  let waited = 0;
-  while (!navigationRef.isReady() && waited < 3000) {
-    await new Promise((r) => setTimeout(r, 100));
-    waited += 100;
-  }
+  await new Promise((r) => setTimeout(r, 150));
+
+  const role = useAuthStore.getState().user?.role;
 
   switch (data.screen) {
     case 'BookingDetail':
-      navigate('BookingDetail', { bookingId: data.bookingId });
+      router.push('/(guest)/trips' as never);
       break;
 
     case 'HostBookingDetail':
-      navigate('HostBookingDetail', { bookingId: data.bookingId });
+    case 'HostBookings':
+      router.push('/(host)/bookings' as never);
       break;
 
     case 'ListingDetail':
-      navigate('ListingDetail', { listingId: data.listingId });
-      break;
-
     case 'ListingReviews':
-      navigate('ListingReviews', { listingId: data.listingId });
+      if (data.listingId) {
+        router.push(`/listing/${data.listingId}` as never);
+      } else {
+        router.push('/');
+      }
       break;
 
     case 'MessageThread':
-      navigate('MessageThread', { threadId: data.threadId });
-      break;
-
-    case 'HostBookings':
-      navigate('HostBookings');
+      if (role === 'HOST') {
+        router.push('/(host)/disputes' as never);
+      } else {
+        router.push('/(guest)/disputes' as never);
+      }
       break;
 
     case 'Home':
     default:
-      navigate('Home');
+      if (role === 'HOST') {
+        router.replace('/(host)/' as never);
+      } else {
+        router.replace('/(guest)/' as never);
+      }
       break;
   }
 }

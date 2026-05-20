@@ -4,6 +4,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import api from '@/lib/api';
 import * as SecureStore from 'expo-secure-store';
+import { AxiosError } from 'axios';
 
 /**
  * Request notification permissions.
@@ -21,12 +22,12 @@ export async function requestNotificationPermission(): Promise<boolean> {
     // Implement a 7-day cooldown before redirecting to Settings again
     const COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    
+
     try {
       const lastPrompt = await SecureStore.getItemAsync('last_notification_settings_prompt');
       if (!lastPrompt || now - parseInt(lastPrompt, 10) > COOLDOWN_MS) {
         await SecureStore.setItemAsync('last_notification_settings_prompt', now.toString());
-        
+
         // Use Alert to politely ask before sending to Settings? 
         // For now, we'll just open it directly as per the previous logic
         const { Linking } = await import('react-native');
@@ -77,10 +78,16 @@ export async function registerPushToken(): Promise<string | null> {
       platform: Platform.OS,
       deviceName: Device.deviceName ?? 'Unknown device',
     });
+    console.log("Token registered successfully", token);
+
 
     return token;
   } catch (err) {
-    console.warn('[Notifications] Failed to register push token:', err);
+    if (err instanceof AxiosError) {
+      console.warn('[Notifications] Failed to register push token:', err.response?.data?.message);
+    } else {
+      console.warn('[Notifications] Failed to register push token:', err);
+    }
     return null;
   }
 }

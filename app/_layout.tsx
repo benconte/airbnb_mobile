@@ -22,25 +22,50 @@ import api from '@/lib/api';
 import { StatusBar } from 'react-native';
 import { useNotifications } from '@/features/notifications/hooks/useNotifications';
 import { InAppBanner } from '@/features/notifications/components/InAppBanner';
+import { AxiosError } from 'axios';
 
 SplashScreen.preventAutoHideAsync();
 
 function AuthGate() {
   const router = useRouter();
   const segments = useSegments();
-  const { isAuthenticated, isLoading, setAuth, setLoading, user } = useAuthStore();
+  const { isAuthenticated, isLoading, restoreAuth, setLoading, user } = useAuthStore();
 
   useEffect(() => {
     (async () => {
       try {
-        const token = await secureStorage.getAccessToken();
-        if (token) {
-          const { data } = await api.get('/users/me');
-          await setAuth(data, token, (await secureStorage.getRefreshToken()) ?? '');
-        } else {
-          setLoading(false);
+        let accessToken = await secureStorage.getAccessToken();
+
+        console.log('[AuthGate] Stored access token:', accessToken ? 'present' : 'missing');
+
+        // No access token — try a silent refresh before giving up
+        if (!accessToken) {
+          const refreshToken = await secureStorage.getRefreshToken();
+          console.log('[AuthGate] Stored refresh token:', refreshToken ? 'present' : 'missing');
+
+          if (refreshToken) {
+            console.log('[AuthGate] Attempting silent token refresh...');
+            const { data: refreshData } = await api.post('/auth/refresh', { refreshToken });
+            accessToken = refreshData.accessToken as string;
+            // Persist the new access token (refresh token stays the same)
+            await secureStorage.saveTokens(accessToken);
+            console.log('[AuthGate] Silent refresh succeeded.');
+          } else {
+            // No tokens at all — send to login
+            setLoading(false);
+            return;
+          }
         }
-      } catch {
+
+        // We now have a valid (or freshly-refreshed) access token
+        const { data } = await api.get('/auth/me');
+        // Use restoreAuth — only hydrates in-memory state, does NOT overwrite SecureStore
+        restoreAuth(data, accessToken!);
+      } catch (err) {
+        if (err instanceof AxiosError) {
+          console.log('[AuthGate] Auth error:', err.response?.data);
+        }
+        console.warn('[AuthGate] Session restore failed:', err);
         await secureStorage.clearTokens();
         setLoading(false);
       }

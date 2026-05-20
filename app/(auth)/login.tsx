@@ -19,6 +19,7 @@ import { Input } from '@/components/ui/Input';
 import { useAuthStore } from '@/features/auth/store/authStore';
 import api from '@/lib/api';
 import { Colors } from '@/constants/theme';
+import { requestNotificationPermission, registerPushToken } from '@/features/notifications';
 
 const schema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -47,6 +48,12 @@ export default function LoginScreen() {
       const res = await api.post('/auth/login', data);
       const { user, token, refreshToken } = res.data;
       await setAuth(user, token, refreshToken);
+
+      // Ask for notification permission and register token if granted
+      const hasPermission = await requestNotificationPermission();
+      if (hasPermission) {
+        await registerPushToken();
+      }
 
       // Route based on role
       const dest = user.role === 'HOST' ? '/(host)/' : '/(guest)/';
