@@ -40,6 +40,24 @@ export async function requestNotificationPermission(): Promise<boolean> {
   }
 
   // 'undetermined' — show the system prompt
+  // But before we show it, show an explanation modal/alert
+  const userAgreed = await new Promise<boolean>((resolve) => {
+    import('react-native').then(({ Alert }) => {
+      Alert.alert(
+        "Turn on notifications?",
+        "We need notification permissions to send you updates about your bookings and messages.",
+        [
+          { text: "Not Now", style: "cancel", onPress: () => resolve(false) },
+          { text: "Allow", style: "default", onPress: () => resolve(true) }
+        ]
+      );
+    });
+  });
+
+  if (!userAgreed) {
+    return false;
+  }
+
   const { status } = await Notifications.requestPermissionsAsync({
     ios: {
       allowAlert: true,
@@ -79,7 +97,6 @@ export async function registerPushToken(): Promise<string | null> {
       deviceName: Device.deviceName ?? 'Unknown device',
     });
     console.log("Token registered successfully", token);
-
 
     return token;
   } catch (err) {
